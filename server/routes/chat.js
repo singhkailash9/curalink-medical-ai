@@ -3,48 +3,108 @@ const auth = require('../middleware/auth');
 const Chat = require('../models/Chat');
 const { runPipeline } = require('../services/pipeline');
 
-// list all chats for sidebar
+// GET all chats for sidebar (lean — no messages)
 router.get('/', auth, async (req, res) => {
-  const chats = await Chat.find({ userId: req.user.id })
-    .select('title context createdAt updatedAt')
-    .sort({ updatedAt: -1 });
-  res.json(chats);
-});
-
-// create new chat
-router.post('/', auth, async (req, res) => {
-  const chat = await Chat.create({ userId: req.user.id, ...req.body });
-  res.json(chat);
-});
-
-// get single chat with messages
-router.get('/:id', auth, async (req, res) => {
-  const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
-  res.json(chat);
-});
-
-// delete chat
-router.delete('/:id', auth, async (req, res) => {
-  await Chat.deleteOne({ _id: req.params.id, userId: req.user.id });
-  res.json({ success: true });
-});
-
-// send message — this is the core AI endpoint
-router.post('/:id/message', auth, async (req, res) => {
-  const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
-  const { query } = req.body;
-  chat.messages.push({ role: 'user', content: query });
-  
-  // auto-title from first message
-  if (chat.messages.length === 1) {
-    chat.title = query.slice(0, 50);
+  try {
+    const chats = await Chat.find({ userId: req.user.id })
+      .select('title context createdAt updatedAt')
+      .sort({ updatedAt: -1 });
+    res.json(chats);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
   }
+});
 
-  const result = await runPipeline(query, chat.context, chat.messages.slice(-6));
-  chat.messages.push({ role: 'assistant', content: result.answer, sources: result.sources, trials: result.trials });
-  await chat.save();
+// POST create new chat
+router.post('/', auth, async (req, res) => {
+  try {
+    const { title, context } = req.body;
+    const chat = await Chat.create({
+      userId: req.user.id,
+      title: title || 'New chat',
+      context: context || {},
+      messages: [],
+    });
+    res.json(chat);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
 
-  res.json({ message: chat.messages[chat.messages.length - 1] });
+// GET single chat with all messages
+router.get('/:id', auth, async (req, res) => {
+  try {
+    const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
+    if (!chat) return res.status(404).json({ message: 'Chat not found' });
+    res.json(chat);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// PATCH update chat title
+router.patch('/:id', auth, async (req, res) => {
+  try {
+    const chat = await Chat.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
+      { title: req.body.title },
+      { new: true }
+    ).select('title');
+    res.json(chat);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// DELETE a chat
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    await Chat.deleteOne({ _id: req.params.id, userId: req.user.id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// POST send message — core AI endpoint
+router.post('/:id/message', auth, async (req, res) => {
+  try {
+    const { query, model } = req.body;
+    if (!query?.trim()) return res.status(400).json({ message: 'Query is required' });
+
+    const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
+    if (!chat) return res.status(404).json({ message: 'Chat not found' });
+
+    // Push user message
+    chat.messages.push({ role: 'user', content: query });
+
+    // Auto-title from first message
+    if (chat.messages.length === 1) {
+      chat.title = query.length > 60 ? query.slice(0, 57) + '…' : query;
+    }
+
+    // Run the full AI pipeline
+    const result = await runPipeline(query, chat.context, chat.messages.slice(-8), model);
+
+    // Push assistant message
+    const assistantMsg = {
+      role: 'assistant',
+      content: result.answer,
+      sources: result.sources,
+      trials: result.trials,
+      model: model || process.env.LLM_MODEL || 'mistral',
+    };
+    chat.messages.push(assistantMsg);
+    await chat.save();
+
+    res.json({
+      message: chat.messages[chat.messages.length - 1],
+      chatTitle: chat.title,
+    });
+  } catch (err) {
+    console.error('Pipeline error:', err.message);
+    res.status(500).json({ message: 'Pipeline failed', error: err.message });
+  }
 });
 
 module.exports = router;
