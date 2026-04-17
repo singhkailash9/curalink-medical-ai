@@ -3,7 +3,7 @@ const { parseStringPromise } = require('xml2js');
 
 // ─── PubMed ──────────────────────────────────────────────────────────────────
 
-async function fetchPubMed(query, count = 100) {
+async function fetchPubMed(query, count = 80) {
   try {
     const searchRes = await axios.get(
       'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi',
@@ -11,7 +11,7 @@ async function fetchPubMed(query, count = 100) {
         params: {
           db: 'pubmed',
           term: query,
-          retmax: count,
+          retmax: Math.min(count, 100),
           sort: 'pub date',
           retmode: 'json',
         },
@@ -22,18 +22,32 @@ async function fetchPubMed(query, count = 100) {
     const ids = searchRes.data.esearchresult?.idlist || [];
     if (ids.length === 0) return [];
 
-    const fetchRes = await axios.get(
-      'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi',
-      {
-        params: { db: 'pubmed', id: ids.join(','), retmode: 'xml' },
-        timeout: 15000,
+    // Batch into chunks of 50 to stay within NCBI soft limits
+    const BATCH = 50;
+    const batches = [];
+    for (let i = 0; i < ids.length; i += BATCH) {
+      batches.push(ids.slice(i, i + BATCH));
+    }
+
+    const allArticles = [];
+    for (const batch of batches) {
+      try {
+        const fetchRes = await axios.get(
+          'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi',
+          {
+            params: { db: 'pubmed', id: batch.join(','), retmode: 'xml' },
+            timeout: 15000,
+          }
+        );
+        const parsed = await parseStringPromise(fetchRes.data, { explicitArray: true });
+        const articles = parsed.PubmedArticleSet?.PubmedArticle || [];
+        allArticles.push(...articles);
+      } catch (batchErr) {
+        console.warn('PubMed batch fetch error:', batchErr.message);
       }
-    );
+    }
 
-    const parsed = await parseStringPromise(fetchRes.data, { explicitArray: true });
-    const articles = parsed.PubmedArticleSet?.PubmedArticle || [];
-
-    return articles.map((a) => {
+    return allArticles.map((a) => {
       try {
         const med = a.MedlineCitation[0];
         const art = med.Article[0];

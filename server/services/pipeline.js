@@ -1,5 +1,5 @@
 const { fetchPubMed, fetchOpenAlex, fetchTrials } = require('./research');
-const { rankResults, rankTrials, extractKeywords } = require('./ranker');
+const { rankResults, rankTrials } = require('./ranker');
 const { callLLM } = require('./llm');
 
 /**

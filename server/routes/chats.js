@@ -34,7 +34,7 @@ router.post('/', auth, async (req, res) => {
 // GET single chat with all messages
 router.get('/:id', auth, async (req, res) => {
   try {
-    const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
+    const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id }).lean();
     if (!chat) return res.status(404).json({ message: 'Chat not found' });
     res.json(chat);
   } catch (err) {
@@ -75,16 +75,18 @@ router.post('/:id/message', auth, async (req, res) => {
     const chat = await Chat.findOne({ _id: req.params.id, userId: req.user.id });
     if (!chat) return res.status(404).json({ message: 'Chat not found' });
 
-    // Push user message
-    chat.messages.push({ role: 'user', content: query });
-
-    // Auto-title from first message
-    if (chat.messages.length === 1) {
+    // Auto-title from the FIRST user message (check before pushing)
+    const isFirst = chat.messages.length === 0;
+    if (isFirst) {
       chat.title = query.length > 60 ? query.slice(0, 57) + '…' : query;
     }
 
-    // Run the full AI pipeline
-    const result = await runPipeline(query, chat.context, chat.messages.slice(-8), model);
+    // Push user message into DB document
+    chat.messages.push({ role: 'user', content: query });
+
+    // Run the full AI pipeline (pass history WITHOUT the just-pushed user msg to avoid echo)
+    const historyForLLM = chat.messages.slice(0, -1).slice(-8);
+    const result = await runPipeline(query, chat.context, historyForLLM, model);
 
     // Push assistant message
     const assistantMsg = {
@@ -92,7 +94,7 @@ router.post('/:id/message', auth, async (req, res) => {
       content: result.answer,
       sources: result.sources,
       trials: result.trials,
-      model: model || process.env.LLM_MODEL || 'mistral',
+      model: model || process.env.LLM_MODEL || 'llama3',
     };
     chat.messages.push(assistantMsg);
     await chat.save();

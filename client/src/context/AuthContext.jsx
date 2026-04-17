@@ -38,7 +38,7 @@ export function AuthProvider({ children }) {
 
   const updateModel = async (model) => {
     await api.patch('/auth/model', { selectedModel: model });
-    setUser((u) => ({ ...u, selectedModel: model }));
+    setUser((u) => ({ ...u, selectedModel: model || 'llama3' }));
   };
 
   return (

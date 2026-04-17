@@ -155,6 +155,3 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; letter-spac
   0%, 100% { opacity: 1; }
   50%       { opacity: 0; }
 }
-
-.animate-fade-up { animation: fadeUp 0.3s ease forwards; }
-.animate-fade-in { animation: fadeIn 0.2s ease forwards; }
