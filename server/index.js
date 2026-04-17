@@ -19,6 +19,9 @@ mongoose
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/chats', require('./routes/chats'));
 
+app.get('/api', (req, res) => {
+    res.status(200).json({ status: "Awake", message: "Curalink API is running" });
+});
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 const PORT = process.env.PORT || 5000;
