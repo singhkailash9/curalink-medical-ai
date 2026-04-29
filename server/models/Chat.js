@@ -32,6 +32,7 @@ const chatSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     title: { type: String, default: 'New chat' },
+    isPinned: { type: Boolean, default: false },
     context: {
       disease: { type: String, default: '' },
       patientName: { type: String, default: '' },

@@ -7,7 +7,7 @@ const { runPipeline } = require('../services/pipeline');
 router.get('/', auth, async (req, res) => {
   try {
     const chats = await Chat.find({ userId: req.user.id })
-      .select('title context createdAt updatedAt')
+      .select('title context createdAt updatedAt isPinned')
       .sort({ updatedAt: -1 });
     res.json(chats);
   } catch (err) {
@@ -63,14 +63,18 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
-// PATCH update chat title
+// PATCH update chat title or pin status
 router.patch('/:id', auth, async (req, res) => {
   try {
+    const updates = {};
+    if (req.body.title !== undefined) updates.title = req.body.title;
+    if (req.body.isPinned !== undefined) updates.isPinned = req.body.isPinned;
+
     const chat = await Chat.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
-      { title: req.body.title },
-      { new: true }
-    ).select('title');
+      { $set: updates },
+      { returnDocument: 'after' }
+    ).select('title isPinned context createdAt updatedAt');
     res.json(chat);
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
