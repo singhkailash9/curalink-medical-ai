@@ -316,3 +316,63 @@
   flex-shrink: 0;
 }
 .logoutBtn:hover { color: var(--red); background: rgba(245,101,101,0.1); }
+
+/* New Export Button Styles */
+.exportBtn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.exportBtn:hover { 
+  color: var(--accent); /* Turns bright teal/green on hover */
+  background: var(--accent-dim); /* Subtle matching background */
+}
+
+/* Existing Logout Button Styles */
+.logoutBtn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.logoutBtn:hover { 
+  color: var(--red); 
+  background: rgba(245,101,101,0.1); 
+}
+
+/* --- MOBILE RESPONSIVENESS --- */
+@media (max-width: 768px) {
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100;
+    width: 280px; /* Slightly wider for easier touch targets */
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4); /* Native drawer shadow */
+  }
+
+  .collapsed {
+    /* Completely hide the mini-sidebar on mobile. 
+       The hamburger menu inside ChatWindow will take over! */
+    position: absolute;
+    transform: translateX(-100%);
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+  }
+}

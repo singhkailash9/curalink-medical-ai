@@ -148,6 +148,55 @@ export default function ChatWindow({ chat, onCreateChat, onMessageSent, onUserMe
   const [sendError, setSendError] = useState('');
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      const { data } = await api.get('/chats/export'); 
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `curalink_data_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Export failed", err);
+      alert("Failed to export data. Check your backend terminal for errors!");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+const startListening = () => {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert("Your browser does not support voice input.");
+    return;
+  }
+  
+  const recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => setIsListening(true);
+  
+  recognition.onresult = (event) => {
+    const transcript = Array.from(event.results)
+      .map(result => result[0])
+      .map(result => result.transcript)
+      .join('');
+    
+    setQuery(transcript);
+  };
+
+  recognition.onend = () => setIsListening(false);
+  recognition.start();
+};
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -228,14 +277,32 @@ export default function ChatWindow({ chat, onCreateChat, onMessageSent, onUserMe
             <span>Curalink Research Assistant</span>
           )}
         </div>
-        {chat?.context?.patientName && (
+
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
+
+          <button
+            className={styles.exportBtn}
+            onClick={handleExportData}
+            disabled={isExporting}
+            title="Download All Chats"
+          >
+            {isExporting ? (
+              <span className={styles.sendSpinner} style={{ width: '14px', height: '14px', borderWidth: '2px', borderColor: 'var(--border)', borderTopColor: 'var(--accent)' }} />
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            )}
+            <span className={styles.exportText}>Export Data</span>
+          </button>
+
           <span className={styles.patientTag}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
             </svg>
-            {chat.context.patientName}
+            {chat?.context?.patientName || 'Any'}
           </span>
-        )}
+        </div>
       </div>
 
       {/* Messages area */}
@@ -293,6 +360,30 @@ export default function ChatWindow({ chat, onCreateChat, onMessageSent, onUserMe
             rows={1}
             disabled={sending}
           />
+
+          {/* MICROPHONE BUTTON */}
+          <button
+            className={styles.sendBtn}
+            onClick={startListening}
+            disabled={sending || isListening}
+            style={{ 
+              background: isListening ? '#f56565' : undefined, /* Red when active, default accent when idle */
+              color: isListening ? 'white' : undefined,          /* White when active, default dark when idle */
+              marginRight: '8px'
+            }}
+            title="Voice Input"
+          >
+            {isListening ? (
+              <span className={styles.sendSpinner} style={{ borderColor: 'rgba(255,255,255,0.3)', borderTopColor: 'white' }} />
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            )}
+          </button>
+
           <button
             className={styles.sendBtn}
             onClick={() => send()}

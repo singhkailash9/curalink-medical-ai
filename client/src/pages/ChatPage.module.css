@@ -32,3 +32,14 @@
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
+
+/* --- MOBILE RESPONSIVENESS --- */
+.shell {
+  position: relative; /* Ensures the floating sidebar stays contained */
+}
+
+@media (max-width: 768px) {
+  .main {
+    width: 100vw; /* Force chat to take up the whole screen */
+  }
+}

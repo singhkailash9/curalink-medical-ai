@@ -182,3 +182,27 @@
   color: var(--text-muted);
   text-align: center;
 }
+
+/* --- MOBILE RESPONSIVENESS --- */
+@media (max-width: 768px) {
+  .modal {
+    padding: 24px; /* Slightly tighter padding for small screens */
+    max-height: 85vh; /* Prevent it from being taller than the screen */
+    overflow-y: auto; /* Allow scrolling if the stacked cards get too tall */
+  }
+
+  .plans {
+    grid-template-columns: 1fr; /* Stack the cards vertically! */
+    gap: 20px; /* Add a bit more breathing room between the stacked cards */
+  }
+
+  .headerIcon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+}

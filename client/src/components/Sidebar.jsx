@@ -4,10 +4,8 @@ import ModelSelector from './ModelSelector';
 import styles from './Sidebar.module.css';
 
 const MODELS = [
-  { id: 'mistral', label: 'Mistral 7B', badge: 'Fast' },
-  { id: 'llama3', label: 'Llama 3 8B', badge: 'Balanced' },
-  { id: 'biomistral', label: 'BioMistral', badge: 'Medical' },
-  { id: 'meditron', label: 'Meditron 7B', badge: 'Clinical' },
+  { id: 'curalink', label: 'Curalink', badge: 'Fast & Balanced' },
+  { id: 'curatron', label: 'Curatron', badge: 'Clinical Docs' },
 ];
 
 function timeAgo(dateStr) {
@@ -177,7 +175,6 @@ export default function Sidebar({ chats, activeChatId, onNew, onSelect, onDelete
         )}
       </div>
 
-      {/* Bottom — user + upgrade */}
       <div className={styles.footer}>
         <button className={styles.upgradeBtn} onClick={onUpgrade}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

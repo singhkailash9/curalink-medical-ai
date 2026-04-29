@@ -27,7 +27,7 @@ export default function ModelSelector({ models }) {
 
         {open && (
           <div className={styles.dropdown}>
-            <p className={styles.dropLabel}>Select model — UI only, demo</p>
+            <p className={styles.dropLabel}>Select Inference Model</p>
             {models.map((m) => (
               <button
                 key={m.id}

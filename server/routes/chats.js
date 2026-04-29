@@ -31,6 +31,27 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
+// --- NEW EXPORT ROUTE ---
+router.get('/export', auth, async (req, res) => {
+  try {
+    const userId = req.user?._id || req.user?.id || req.userId;
+    const chats = await Chat.find({ userId: userId }).sort({ updatedAt: -1 });
+    
+    const exportData = {
+      app: "Curalink Medical Research",
+      exportedAt: new Date().toISOString(),
+      user: req.user?.email || "User",
+      userId: userId,
+      totalChats: chats.length,
+      data: chats
+    };
+    setTimeout(() => res.json(exportData), 1500);
+  } catch (error) {
+    console.error("Export Error:", error);
+    res.status(500).json({ message: 'Failed to export data' });
+  }
+});
+
 // GET single chat with all messages
 router.get('/:id', auth, async (req, res) => {
   try {
